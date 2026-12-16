@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+out/
+release/
+build/
+coverage/
+
+# Local development data
+dev-data/
+
+# SQLite databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Local backups
+*.eqbbackup
+*.eqbpack
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+
+# Temporary files
+*.tmp
+*.temp
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE local settings
+.idea/
+
+# SQLite rollback journals
+*.sqlite-journal
+*.sqlite3-journal
+*.db-journal
+*.db3-journal

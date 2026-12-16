@@ -1,0 +1,42 @@
+# Default text policy
+* text=auto eol=lf
+
+# Project configuration
+/.gitattributes text eol=lf
+/.gitignore text eol=lf
+*.json text eol=lf
+
+# Database migrations and source code
+*.sql text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.vue text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+
+# Preserve original design documents byte-for-byte
+/EQB-005-B.md -text !eol
+/EQB-005-C.md -text !eol
+
+# Preserve the current README working-tree format
+/README.md text eol=crlf
+
+# Windows command scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary resources
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.7z binary

@@ -1,0 +1,15 @@
+{
+  "name": "edu-question-bank",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EduQuestionBank 教育题库管理系统",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "db:init": "node scripts/init-db.mjs",
+    "db:test": "node scripts/test-question.mjs",
+    "db:setup": "npm run db:init && npm run db:test"
+  }
+}
