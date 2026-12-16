@@ -184,6 +184,36 @@ export function runQuestionTests(databasePath) {
       }
     )
 
+    const expectedClassificationSnapshot = {
+      subject: {
+        id: subjectId,
+        name: "数学（测试）"
+      },
+      primaryChapter: {
+        id: chapterId,
+        name: "二次函数"
+      },
+      knowledgePoints: [
+        {
+          id: pointId,
+          name: "二次函数的图象和性质"
+        }
+      ]
+    }
+
+    function assertClassificationSnapshot(version, label) {
+      assert.equal(
+        typeof version.classification_snapshot_json,
+        "string",
+        `${label}: classification_snapshot_json must be a string`
+      )
+      assert.deepStrictEqual(
+        JSON.parse(version.classification_snapshot_json),
+        expectedClassificationSnapshot,
+        `${label}: classification_snapshot_json differs from the expected test fixture`
+      )
+    }
+
     function getAnswerType(code, name) {
       const existing = get(`
         SELECT id
@@ -330,6 +360,11 @@ export function runQuestionTests(databasePath) {
       document.root.scoreUnits
     )
 
+    const expectedV1ContentJson = JSON.stringify(document)
+    const expectedV1Hash = createHash("sha256")
+      .update(expectedV1ContentJson, "utf8")
+      .digest("hex")
+
     run(`
       INSERT INTO questions (
         id,
@@ -453,39 +488,210 @@ export function runQuestionTests(databasePath) {
       ]
     })
 
-    saveVersion(
+    const expectedV2ContentJson = JSON.stringify(documentV2)
+    const expectedV2Hash = createHash("sha256")
+      .update(expectedV2ContentJson, "utf8")
+      .digest("hex")
+
+    const secondVersionId = saveVersion(
       2,
       documentV2,
       "增加顶点公式法"
     )
 
+    const persistedVersionV2 = get(`
+      SELECT id, question_id, version_no, content_json, content_hash,
+             restored_from_version_no, classification_snapshot_json
+      FROM question_versions
+      WHERE id = ?
+    `, secondVersionId)
+
+    assert.ok(persistedVersionV2, "V2 version was not persisted")
+    assert.equal(persistedVersionV2.id, secondVersionId)
+    assert.equal(persistedVersionV2.question_id, questionId)
+    assert.equal(persistedVersionV2.version_no, 2)
+    assert.equal(
+      persistedVersionV2.restored_from_version_no,
+      null,
+      "V2 ordinary version must have no restored source version"
+    )
+    assertClassificationSnapshot(persistedVersionV2, "V2 update readback")
+    assert.equal(
+      persistedVersionV2.content_json,
+      expectedV2ContentJson,
+      "V2 content_json differs from its test input"
+    )
+    assert.match(
+      persistedVersionV2.content_hash,
+      /^[0-9a-f]{64}$/,
+      "V2 content_hash must be 64 lowercase hexadecimal characters"
+    )
+    assert.equal(
+      persistedVersionV2.content_hash,
+      expectedV2Hash,
+      "V2 content_hash does not match SHA-256 of its serialized JSON"
+    )
+
+    const actualV2Solutions = JSON.parse(
+      persistedVersionV2.content_json
+    ).subQuestions.map(({ id, solutions }) => ({
+      subQuestionId: id,
+      solutions
+    }))
+
+    const expectedV2Solutions = [
+      {
+        subQuestionId: "sub-1",
+        solutions: [
+          {
+            id: "solution-1",
+            title: "配方法",
+            steps: [
+              { type: "mathBlock", latex: "y=(x-2)^2-1" },
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "所以顶点坐标为：" }
+                ]
+              },
+              { type: "mathBlock", latex: "(2,-1)" }
+            ]
+          },
+          {
+            id: "solution-3",
+            title: "顶点公式法",
+            steps: [
+              { type: "mathBlock", latex: "x=-\\frac{b}{2a}=2" },
+              { type: "mathBlock", latex: "y=2^2-4\\times2+3=-1" },
+              { type: "mathBlock", latex: "(2,-1)" }
+            ]
+          }
+        ]
+      },
+      {
+        subQuestionId: "sub-2",
+        solutions: [
+          {
+            id: "solution-2",
+            title: "因式分解法",
+            steps: [
+              { type: "mathBlock", latex: "x^2-4x+3=0" },
+              { type: "mathBlock", latex: "(x-1)(x-3)=0" },
+              { type: "mathBlock", latex: "x_1=1,\\quad x_2=3" }
+            ]
+          }
+        ]
+      }
+    ]
+
+    assert.deepEqual(
+      actualV2Solutions.map(({ solutions }) => solutions.length),
+      [2, 1]
+    )
+    assert.deepEqual(actualV2Solutions, expectedV2Solutions)
+
     const original = get(`
-      SELECT content_json
+      SELECT id, question_id, version_no, content_json, content_hash,
+             restored_from_version_no, classification_snapshot_json
 
       FROM question_versions
 
       WHERE id = ?
     `, firstVersionId)
 
-    saveVersion(
+    assert.ok(original, "V1 version was not persisted")
+    assert.equal(original.id, firstVersionId)
+    assert.equal(original.question_id, questionId)
+    assert.equal(original.version_no, 1)
+    assert.equal(
+      original.restored_from_version_no,
+      null,
+      "V1 initial version must have no restored source version"
+    )
+    assertClassificationSnapshot(original, "V1 initial readback")
+    assert.equal(
+      original.content_json,
+      expectedV1ContentJson,
+      "V1 content_json differs from its test input"
+    )
+    assert.match(
+      original.content_hash,
+      /^[0-9a-f]{64}$/,
+      "V1 content_hash must be 64 lowercase hexadecimal characters"
+    )
+    assert.equal(
+      original.content_hash,
+      expectedV1Hash,
+      "V1 content_hash does not match SHA-256 of its serialized JSON"
+    )
+    assert.notEqual(
+      persistedVersionV2.content_json,
+      original.content_json,
+      "V1 and V2 test content should differ"
+    )
+    assert.notEqual(
+      persistedVersionV2.content_hash,
+      original.content_hash,
+      "Different V1 and V2 content should have different hashes"
+    )
+
+    const thirdVersionId = saveVersion(
       3,
       JSON.parse(original.content_json),
       "从V1恢复",
       1
     )
 
-    const versionCount = get(`
-      SELECT COUNT(*) AS total
-
+    const persistedVersions = db.prepare(`
+      SELECT id, question_id, version_no, content_hash,
+             restored_from_version_no, classification_snapshot_json
       FROM question_versions
-
       WHERE question_id = ?
-    `, questionId)
+      ORDER BY version_no
+    `).all(questionId)
 
+    assert.equal(persistedVersions.length, 3, "Expected V1, V2, and restored V3")
+    const [persistedV1AfterRestore, persistedV2AfterRestore, persistedV3] =
+      persistedVersions
+
+    assert.equal(persistedV1AfterRestore.id, firstVersionId)
+    assert.equal(persistedV1AfterRestore.version_no, 1)
     assert.equal(
-      versionCount.total,
-      3
+      persistedV1AfterRestore.restored_from_version_no,
+      null,
+      "V1 restored source must remain null after later saves"
     )
+    assertClassificationSnapshot(
+      persistedV1AfterRestore,
+      "V1 final readback after restore"
+    )
+    assert.equal(
+      persistedV1AfterRestore.content_hash,
+      original.content_hash,
+      "Saving later versions must not overwrite the V1 content_hash"
+    )
+
+    assert.equal(persistedV2AfterRestore.id, secondVersionId)
+    assert.equal(persistedV2AfterRestore.version_no, 2)
+    assert.equal(
+      persistedV2AfterRestore.restored_from_version_no,
+      null,
+      "V2 restored source must remain null after restoring V1"
+    )
+    assertClassificationSnapshot(
+      persistedV2AfterRestore,
+      "V2 final readback after restore"
+    )
+
+    assert.equal(persistedV3.id, thirdVersionId)
+    assert.equal(persistedV3.question_id, questionId)
+    assert.equal(persistedV3.version_no, 3)
+    assert.equal(
+      persistedV3.restored_from_version_no,
+      1,
+      "V3 restored source must be V1's version_no (1), not its record ID, latest prior V2, or new V3 version"
+    )
+    assertClassificationSnapshot(persistedV3, "V3 restored version readback")
 
     const currentVersion = get(`
       SELECT *
@@ -508,6 +714,17 @@ export function runQuestionTests(databasePath) {
     assert.equal(
       currentVersion.content_json,
       original.content_json
+    )
+
+    assert.match(
+      currentVersion.content_hash,
+      /^[0-9a-f]{64}$/,
+      "Restored V3 content_hash must be 64 lowercase hexadecimal characters"
+    )
+    assert.equal(
+      currentVersion.content_hash,
+      expectedV1Hash,
+      "Restored V3 hash should match the identical V1 content"
     )
 
     // 正式版本不可直接修改
@@ -659,7 +876,8 @@ export function runQuestionTests(databasePath) {
     console.log("Versions:", 3)
 
     console.log("[PASS] Save question")
-    console.log("[PASS] Multiple solutions")
+    console.log("[PASS] V2 multiple solutions readback")
+    console.log("[PASS] Content hash")
     console.log("[PASS] Restore version")
     console.log("[PASS] Immutable version")
     console.log("[PASS] Chapter validation")
