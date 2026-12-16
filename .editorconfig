@@ -1,0 +1,44 @@
+root = true
+
+# Project configuration
+[{.editorconfig,.gitattributes,.gitignore}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+# Source code and structured data
+[*.{js,mjs,ts,vue,css,html,json}]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# SQL files
+[*.sql]
+charset = utf-8
+end_of_line = lf
+
+# Project collaboration instructions
+[AGENTS.md]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+# Documentation
+[docs/**.md]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+# Existing README working-tree policy
+[README.md]
+end_of_line = crlf
+trim_trailing_whitespace = false
+
+# Windows command scripts
+[*.{bat,cmd}]
+end_of_line = crlf
