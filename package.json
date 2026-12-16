@@ -10,6 +10,7 @@
   "scripts": {
     "db:init": "node scripts/init-db.mjs",
     "db:test": "node scripts/test-question.mjs",
-    "db:setup": "npm run db:init && npm run db:test"
+    "db:setup": "npm run db:init && npm run db:test",
+    "test": "node --test tests/integration/database-migrations.test.mjs tests/integration/question-workflow.test.mjs"
   }
 }
